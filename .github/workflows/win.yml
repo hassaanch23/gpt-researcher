@@ -1,0 +1,22 @@
+name: Temporary Windows cache check
+on:
+  push:
+    branches: [tmp/windows-cache-check]
+permissions:
+  contents: read
+jobs:
+  win:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -e ".[test]"
+      - run: python stress_cache.py fixed
+      - run: |
+          git checkout v3.9.0 -- gpt_researcher/utils/research_cache.py
+          python stress_cache.py v3.9.0
+          git checkout HEAD -- gpt_researcher/utils/research_cache.py
+      - run: python -m pytest tests/test_research_cache.py -q
